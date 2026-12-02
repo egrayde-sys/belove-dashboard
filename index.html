@@ -128,6 +128,12 @@ tbody tr:hover td{background:var(--surface2);}
   <div class="nav-item" onclick="showPage('ia',this)"><span class="nav-icon">🤖</span>Análisis IA</div>
   <div class="nav-section">Operaciones</div>
   <div class="nav-item" onclick="showPage('boletas',this)"><span class="nav-icon">🧾</span>Boletas<span class="nav-badge" id="nav-badge" style="display:none">0</span></div>
+  <div style="text-align:center; margin: 10px 0;">
+  <button onclick="forzarDespacho()" style="background:#e74c3c;color:white;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;">
+    📦 Enviar Reporte Despacho a Slack
+  </button>
+  <span id="despacho-status" style="margin-left:12px;font-size:13px;color:#666;"></span>
+  </div>
   <div class="sidebar-footer">Actualizado<br><span id="last-update">—</span><br><br>
     <button class="btn btn-sm" onclick="recargarTodo()" style="width:100%">↻ Recargar</button>
     <button class="hbtn" onclick="window.location.href='/logout'" style="background:#fee2e2;color:#b91c1c;border-color:#fecaca;">⎋ Cerrar sesión</button>
