@@ -1769,6 +1769,32 @@ let acciones = [];
   btn.textContent = 'Generar analisis';
 }
 cargarResumenCompleto();
+async function forzarDespacho() {
+  const btn = document.querySelector('button[onclick="forzarDespacho()"]');
+  const status = document.getElementById('despacho-status');
+  btn.disabled = true;
+  btn.textContent = '⏳ Enviando...';
+  status.textContent = '';
+  try {
+    const url = APPS_SCRIPT + '?action=reporteDespacho';
+    const resp = await fetch(url);
+    const data = await resp.json();
+    if (data.ok) {
+      status.textContent = '✅ Reporte enviado a Slack!';
+      status.style.color = '#27ae60';
+    } else {
+      status.textContent = '❌ Error: ' + (data.error || 'desconocido');
+      status.style.color = '#e74c3c';
+    }
+  } catch(e) {
+    status.textContent = '❌ Error de conexión';
+    status.style.color = '#e74c3c';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📦 Enviar Reporte Despacho a Slack';
+    setTimeout(() => status.textContent = '', 5000);
+  }
+}
 </script>
 </body>
 </html>
