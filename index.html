@@ -1807,26 +1807,50 @@ async function generarBluexpress() {
   const status = document.getElementById('bx-status');
   btn.disabled = true;
   btn.textContent = '⏳ Generando...';
+  status.textContent = '';
   try {
+    // Cargar SheetJS si no está cargado
+    if (typeof XLSX === 'undefined') {
+      await new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+    }
+
     const resp = await fetch(APPS_SCRIPT + '?action=generarBluexpress');
     const data = await resp.json();
-    if (!data.ok || data.pedidos === 0) {
-      status.textContent = data.pedidos === 0 ? '⚠️ No hay pedidos pendientes' : '❌ Error';
+
+    if (!data.ok) { status.textContent = '❌ Error del servidor'; status.style.color='#dc2626'; return; }
+    if (data.pedidos === 0) { status.textContent = '⚠️ No hay pedidos para despachar hoy'; status.style.color='#d97706'; return; }
+    if (data.pedidos > 50) {
+      status.textContent = `⚠️ Hay ${data.pedidos} pedidos — BlueExpress acepta máx 50. Se incluyen los primeros 50.`;
       status.style.color = '#d97706';
-      return;
+      data.datos = data.datos.slice(0, 50);
     }
-    // Generar CSV compatible con Excel (BlueExpress acepta CSV también)
-    const headers = ['N°','Nombre*','Apellido*','Telefono*','Correo*','Tipo Entrega*','Región*','Comuna*','Nombre Calle*','N° Domicilio *','Dpto / Oficina','Referencia Ayuda','Descripción Contenido*','Valor Contenido*','Garantía*','N° Boleta / Factura','Tamaño*'];
-    const rows = [headers, ...data.datos];
-    const csv = rows.map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
-    const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `bluexpress_${new Date().toISOString().slice(0,10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    status.textContent = `✅ ${data.pedidos} pedidos descargados`;
+
+    const headers = ['N°','Nombre*','Apellido*','Telefono*','Correo*','Tipo Entrega*',
+                     'Región*','Comuna*','Nombre Calle*','N° Domicilio *','Dpto / Oficina',
+                     'Referencia Ayuda','Descripción Contenido*','Valor Contenido*',
+                     'Garantía*','N° Boleta / Factura','Tamaño*'];
+
+    const wsData = [headers, ...data.datos];
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+    // Anchos de columna aproximados
+    ws['!cols'] = [
+      {wch:4},{wch:14},{wch:20},{wch:16},{wch:28},{wch:20},
+      {wch:30},{wch:18},{wch:22},{wch:12},{wch:12},
+      {wch:14},{wch:20},{wch:14},{wch:10},{wch:14},{wch:8}
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, 'Carga Masiva');
+    const fecha = new Date().toISOString().slice(0,10);
+    XLSX.writeFile(wb, `bluexpress_${fecha}.xlsx`);
+
+    status.textContent = `✅ ${data.pedidos} pedidos — bluexpress_${fecha}.xlsx descargado`;
     status.style.color = '#16a34a';
   } catch(e) {
     status.textContent = '❌ Error: ' + e.message;
@@ -1834,9 +1858,10 @@ async function generarBluexpress() {
   } finally {
     btn.disabled = false;
     btn.textContent = '📋 Generar Excel BlueExpress';
-    setTimeout(() => status.textContent = '', 8000);
+    setTimeout(() => status.textContent = '', 10000);
   }
 }
+
 </script>
 </body>
 </html>
