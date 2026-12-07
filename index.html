@@ -128,21 +128,12 @@ tbody tr:hover td{background:var(--surface2);}
   <div class="nav-item" onclick="showPage('ia',this)"><span class="nav-icon">🤖</span>Análisis IA</div>
   <div class="nav-section">Operaciones</div>
   <div class="nav-item" onclick="showPage('boletas',this)"><span class="nav-icon">🧾</span>Boletas<span class="nav-badge" id="nav-badge" style="display:none">0</span></div>
-  <div style="text-align:center; margin: 10px 0;">
-  <button onclick="forzarDespacho()" style="background:#e74c3c;color:white;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;">
-    📦 Enviar Reporte Despacho a Slack
-  </button>
-  <span id="despacho-status" style="margin-left:12px;font-size:13px;color:#666;"></span>
-  </div>
-  <div style="text-align:center; margin: 6px 0 10px;">
-  <button onclick="generarBluexpress()" style="background:#2563eb;color:white;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;">
-    📋 Generar Excel BlueExpress
-  </button>
-  <span id="bx-status" style="display:block;margin-top:5px;font-size:12px;color:#666;"></span>
-  </div>
   <div class="sidebar-footer">Actualizado<br><span id="last-update">—</span><br><br>
-    <button class="btn btn-sm" onclick="recargarTodo()" style="width:100%">↻ Recargar</button>
-    <button class="hbtn" onclick="window.location.href='/logout'" style="background:#fee2e2;color:#b91c1c;border-color:#fecaca;">⎋ Cerrar sesión</button>
+    <button class="btn btn-sm" onclick="recargarTodo()" style="width:100%;margin-bottom:8px">↻ Recargar</button>
+    <button onclick="forzarDespacho()" id="btn-despacho" style="width:100%;background:#0ea5e9;color:#fff;border:none;padding:8px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;margin-bottom:6px;">📦 Forzar reporte despacho</button>
+    <span id="despacho-status" style="display:block;font-size:11px;color:var(--text3);text-align:center;min-height:14px;"></span>
+    <button onclick="generarBluexpress()" id="btn-bx" style="width:100%;background:#2563eb;color:#fff;border:none;padding:8px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px;">📋 Generar Excel BlueExpress</button>
+    <span id="bx-status" style="display:block;font-size:11px;color:var(--text3);text-align:center;min-height:14px;margin-top:3px;"></span>
   </div>
 </aside>
 <main class="main">
@@ -233,7 +224,7 @@ tbody tr:hover td{background:var(--surface2);}
 
   <!-- ANÁLISIS IA -->
   <div class="page" id="page-ia">
-    <div class="page-header"><div class="page-title">Análisis IA</div><div class="page-sub">Análisis automático generado por Moldeable · Anthropic</div></div>
+    <div class="page-header"><div class="page-title">Análisis IA</div><div class="page-sub">Análisis automático generado por Claude · Anthropic</div></div>
     <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
       <button class="btn btn-primary" onclick="generarAnalisis()" id="btn-ia">🤖 Generar análisis</button>
       <button class="btn" onclick="cargarPlanIA()">↻ Recargar plan</button>
@@ -243,7 +234,7 @@ tbody tr:hover td{background:var(--surface2);}
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;text-align:center;color:var(--text2);">
         <div style="font-size:32px;margin-bottom:12px;">🤖</div>
         <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Análisis inteligente con IA</div>
-        <div style="font-size:13px;">Presiona "Generar análisis" para que Moldeable analice todos los datos de BeLove y te entregue un resumen ejecutivo con plan de acción priorizado.</div>
+        <div style="font-size:13px;">Presiona "Generar análisis" para que Claude analice todos los datos de BeLove y te entregue un resumen ejecutivo con plan de acción priorizado.</div>
       </div>
     </div>
   </div>
@@ -275,7 +266,6 @@ tbody tr:hover td{background:var(--surface2);}
 <script>
 const SHEET_ID    = '1Hm3O2bh1iZvJLdSfqoHTj5U82EBMCRcvQ0dsy3LtLNk';
 const APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbxW4LKyzhcpRzSAsDr7vQW0pqxqmWFCJ9AiPtUytposi4Udb8UZC2_nuEOLu_7jIalt/exec';
-    
 const FIJOS = 1445010;
 const MESES_N = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const MESES_L = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -661,20 +651,6 @@ async function cargarResumenCompleto() {
     }).filter(d => d.ing > 0 && d.año > 0);
     // Cargar costos fijos desglosados
     await cargarCostosFijos();
-    await cargarVentas();
-    const now = new Date();
-    const mesKey = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-    const ventasMesActual = vdata.filter(v=>v.fecha.startsWith(mesKey));
-    const totalMesActual = ventasMesActual.reduce((a,v)=>a+v.total,0);
-    const pedidosMesActual = ventasMesActual.length;
-    const idxMesActual = mdata.findIndex(x=>x.año===now.getFullYear()&&x.mes===now.getMonth()+1);
-    if (idxMesActual>=0 && totalMesActual>0) {
-      mdata[idxMesActual].ing = totalMesActual;
-      mdata[idxMesActual].ped = pedidosMesActual;
-      mdata[idxMesActual].ticket = pedidosMesActual>0?Math.round(totalMesActual/pedidosMesActual):0;
-    }
-                       
-                       
     document.getElementById('last-update').textContent = new Date().toLocaleString('es-CL',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
   } catch(e) { console.error('Error resumen_completo:', e); mdata = []; }
   renderResumen(); renderMensual(); renderRentabilidad();
@@ -685,8 +661,7 @@ async function cargarVentas() {
   try {
     const json = await gviz('ventas', 'select C,E,F,G,I,L where D="Pagado" or D="acreditado"');
     vdata = json.table.rows.map(r => ({
-      fecha: (()=>{const v=String(r.c[0]?.v||'');const m=v.match(/Date\((\d+),(\d+),(\d+)\)/);if(m){return m[1]+'-'+String(parseInt(m[2])+1).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0');}return v.substring(0,10);})(),
-
+      fecha:  String(r.c[0]?.v||''),
       medio:  String(r.c[1]?.v||'otro').toLowerCase().trim(),
       region: String(r.c[2]?.v||'Sin región'),
       comuna: String(r.c[3]?.v||''),
@@ -1471,7 +1446,7 @@ async function renderMesActual(){
 }
 
 // ── ANÁLISIS IA ──
-const ANTHROPIC_KEY = '';
+const ANTHROPIC_KEY = 'TU_API_KEY_AQUI';
 let planActual = []; // acciones en memoria
 
 // Cargar plan guardado desde Sheets al abrir pestaña IA
@@ -1491,7 +1466,7 @@ async function cargarPlanIA() {
 function renderPlanIA(acciones, hechas) {
   const cont = document.getElementById('ia-content');
   if (!acciones.length && !hechas.length) {
-    cont.innerHTML = '<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;text-align:center;color:var(--text2);"><div style="font-size:32px;margin-bottom:12px;">🤖</div><div style="font-size:15px;font-weight:600;margin-bottom:6px;">Sin plan guardado aún</div><div style="font-size:13px;">Presiona "Generar análisis" para que Moldeable analice los datos y cree un plan de acción.</div></div>';
+    cont.innerHTML = '<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;text-align:center;color:var(--text2);"><div style="font-size:32px;margin-bottom:12px;">🤖</div><div style="font-size:15px;font-weight:600;margin-bottom:6px;">Sin plan guardado aún</div><div style="font-size:13px;">Presiona "Generar análisis" para que Claude analice los datos y cree un plan de acción.</div></div>';
     return;
   }
 
@@ -1512,14 +1487,11 @@ function renderPlanIA(acciones, hechas) {
       html += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">';
       html += '<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:'+colorPrioridad[pri]+';color:'+textPrioridad[pri]+'">Prioridad: '+pri+'</span>';
       html += '<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--surface);border:1px solid var(--border)">Impacto: '+imp+'</span>';
-      
-    if (a.porQue) html += '<div style="font-size:12px;color:var(--text2);margin-top:4px;font-style:italic;">💡 '+escHTML(a.porQue)+'</div>';
-        
-    if (a.nota) html += '<span style="font-size:11px;color:var(--text2)">📝 '+escHTML(a.nota)+'</span>';
+      if (a.nota) html += '<span style="font-size:11px;color:var(--text2)">📝 '+escHTML(a.nota)+'</span>';
       html += '</div></div>';
       html += '<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">';
       html += '<select onchange="cambiarEstadoAccion('+a.row+',this.value)" style="font-size:11px;padding:3px 6px;border:1px solid var(--border2);border-radius:4px;background:var(--surface);cursor:pointer;">';
-      ['Pendiente','En proceso','Hecho','Rechazado'].forEach(s => {
+      ['Pendiente','En proceso','Hecho'].forEach(s => {
         html += '<option value="'+s+'"'+(a.estado===s?' selected':'')+'>'+s+'</option>';
       });
       html += '</select>';
@@ -1563,25 +1535,11 @@ async function generarAnalisis() {
   const loadDiv = document.createElement('div');
   loadDiv.className = 'loading';
   loadDiv.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px 32px;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,0.15);';
-  loadDiv.innerHTML = '<span class="spinner"></span>Moldeable está analizando los datos de BeLove...';
+  loadDiv.innerHTML = '<span class="spinner"></span>Claude está analizando los datos de BeLove...';
   document.body.appendChild(loadDiv);
 
   try {
     // Cargar plan actual para pasar a Claude las acciones ya hechas
-      
-    // Leer config IA desde Sheets
-    let promptContexto = 'Eres un consultor de negocios experto en ecommerce chileno. Tu foco es ayudar a vender mas con menos.';
-    let promptInstrucciones = 'Las acciones deben ser especificas para BeLove, basadas en los datos reales.';
-    let minAcciones = 8;
-    try {
-      const cfgRes = await fetch(APPS_SCRIPT+'?action=getIAConfig');
-      const cfgData = await cfgRes.json();
-      if (cfgData.prompt_contexto) promptContexto = cfgData.prompt_contexto;
-      if (cfgData.prompt_instrucciones) promptInstrucciones = cfgData.prompt_instrucciones;
-      if (cfgData.min_acciones) minAcciones = parseInt(cfgData.min_acciones);
-    } catch(e) { console.log('Usando config IA por defecto'); }
-      
-      
     const planRes = await fetch(APPS_SCRIPT+'?action=obtenerPlan');
     const planData = await planRes.json();
     const hechas = planData.hechas || [];
@@ -1610,9 +1568,7 @@ async function generarAnalisis() {
     const mesesRent = real.filter(x=>x.rr>0).length;
 
     const L = [];
-    /*L.push('Eres un consultor de negocios experto en ecommerce chileno. Tu foco es ayudar a "vender mas con menos": maximizar ventas, reducir costos y mejorar rentabilidad.');*/
-    L.push(promptContexto);
-      
+    L.push('Eres un consultor de negocios experto en ecommerce chileno. Tu foco es ayudar a "vender mas con menos": maximizar ventas, reducir costos y mejorar rentabilidad.');
     L.push('Analiza los datos de BeLove.cl (sexshop online en Chile) y entrega SOLO un plan de accion concreto. No hagas resumen de datos.');
     L.push('');
     L.push('CONTEXTO:');
@@ -1690,14 +1646,6 @@ async function generarAnalisis() {
       L.push('ACCIONES YA COMPLETADAS (NO repetir estas ni similares):');
       hechas.forEach(a=>L.push('- '+a.accion));
     }
-                                            
-    const rechazadas = (planData.acciones||[]).filter(a=>a.estado==='Rechazado');
-    if (rechazadas.length > 0) {
-      L.push('');
-      L.push('ACCIONES RECHAZADAS (NO sugerir estas ni similares, no son relevantes para BeLove):');
-      rechazadas.forEach(a=>L.push('- '+a.accion));
-    }
-                                            
     if (enProceso.length > 0) {
       L.push('');
       L.push('ACCIONES EN PROCESO (considerar al recomendar, no duplicar):');
@@ -1712,55 +1660,50 @@ async function generarAnalisis() {
     L.push('  {"accion":"descripcion concreta","impacto":"Alto","prioridad":"Alta","porQue":"razon basada en datos"},');
     L.push('  ...');
     L.push(']');
-    L.push('3. Minimo '+minAcciones+' acciones, ordenadas de mayor a menor impacto.');
-                                            
+    L.push('3. Minimo 8 acciones, ordenadas de mayor a menor impacto.');
     L.push('4. Impacto y prioridad: solo valores "Alto", "Medio" o "Bajo" / "Alta", "Media" o "Baja".');
-    L.push('5. '+promptInstrucciones);
+    L.push('5. Las acciones deben ser especificas para BeLove, basadas en los datos reales.');
+    L.push('6. Foco: vender mas con menos. Maximizar margen y volumen.');
     L.push('7. Agrega al final 3 acciones especiales con prioridad "FOCO_MES" para '+MESES_L[mes-1]+'.');
 
     const prompt = L.join('\n');
 
-    const response = await fetch("/api/claude", {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'x-api-key': ANTHROPIC_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
+        model: 'claude-sonnet-4-20250514',
         max_tokens: 4000,
         messages: [{role:'user', content: prompt}]
       })
     });
 
     const data = await response.json();
-if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
-const texto = data.content[0].text.trim();
+    if (data.error) throw new Error(data.error.message);
 
-// Parsear JSON de acciones
-let acciones = [];
+    const texto = data.content[0].text.trim();
+
+    // Parsear JSON de acciones
+    let acciones = [];
     try {
-      // Buscar primer [ y último ] en el texto
       const jsonStart = texto.indexOf('[');
       const jsonEnd = texto.lastIndexOf(']') + 1;
-      if (jsonStart === -1 || jsonEnd === 0) throw new Error('No se encontró JSON');
-      const jsonStr = texto.substring(jsonStart, jsonEnd);
-      acciones = JSON.parse(jsonStr);
-      if (!Array.isArray(acciones) || acciones.length === 0) throw new Error('JSON vacío');
+      acciones = JSON.parse(texto.substring(jsonStart, jsonEnd));
     } catch(e) {
-      console.error('Error parseando JSON:', e, '\nTexto recibido:', texto);
-      throw new Error('Claude no devolvió JSON válido: ' + e.message);
+      throw new Error('Claude no devolvio JSON valido. Intenta de nuevo.');
     }
 
     // Guardar en Sheets
-    const saveRes = await fetch(APPS_SCRIPT, {
-  method: 'POST',
-  headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-  body: 'action=guardarPlan&acciones='+encodeURIComponent(JSON.stringify(acciones))
-});
+    const saveRes = await fetch(APPS_SCRIPT+'?action=guardarPlan&acciones='+encodeURIComponent(JSON.stringify(acciones)));
     const saveData = await saveRes.json();
+
     const fecha = new Date().toLocaleString('es-CL',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
     last.textContent = 'Ultimo analisis: '+fecha+' · '+acciones.length+' acciones generadas';
-
 
     // Recargar plan desde Sheets para mostrar con controles
     await cargarPlanIA();
@@ -1775,41 +1718,45 @@ let acciones = [];
   btn.textContent = 'Generar analisis';
 }
 cargarResumenCompleto();
+
+// ─── FORZAR REPORTE DESPACHO ───────────────────────────────────────────────
 async function forzarDespacho() {
-  const btn = document.querySelector('button[onclick="forzarDespacho()"]');
+  const btn = document.getElementById('btn-despacho');
   const status = document.getElementById('despacho-status');
   btn.disabled = true;
   btn.textContent = '⏳ Enviando...';
   status.textContent = '';
+  status.style.color = 'var(--text3)';
   try {
-    const url = APPS_SCRIPT + '?action=reporteDespacho';
-    const resp = await fetch(url);
+    const resp = await fetch(APPS_SCRIPT + '?action=reporteDespacho');
     const data = await resp.json();
     if (data.ok) {
-      status.textContent = '✅ Reporte enviado a Slack!';
-      status.style.color = '#27ae60';
+      status.textContent = '✅ Enviado a Slack';
+      status.style.color = '#16a34a';
     } else {
-      status.textContent = '❌ Error: ' + (data.error || 'desconocido');
-      status.style.color = '#e74c3c';
+      status.textContent = '❌ ' + (data.msg || 'Error');
+      status.style.color = '#dc2626';
     }
   } catch(e) {
-    status.textContent = '❌ Error de conexión';
-    status.style.color = '#e74c3c';
+    status.textContent = '❌ ' + e.message;
+    status.style.color = '#dc2626';
   } finally {
     btn.disabled = false;
-    btn.textContent = '📦 Enviar Reporte Despacho a Slack';
-    setTimeout(() => status.textContent = '', 5000);
+    btn.textContent = '📦 Forzar reporte despacho';
+    setTimeout(() => { status.textContent = ''; }, 8000);
   }
 }
 
+// ─── GENERAR EXCEL BLUEXPRESS ─────────────────────────────────────────────
 async function generarBluexpress() {
-  const btn = document.querySelector('button[onclick="generarBluexpress()"]');
+  const btn = document.getElementById('btn-bx');
   const status = document.getElementById('bx-status');
   btn.disabled = true;
   btn.textContent = '⏳ Generando...';
   status.textContent = '';
+  status.style.color = 'var(--text3)';
   try {
-    // Cargar SheetJS si no está cargado
+    // Cargar SheetJS si no está disponible
     if (typeof XLSX === 'undefined') {
       await new Promise((res, rej) => {
         const s = document.createElement('script');
@@ -1819,49 +1766,93 @@ async function generarBluexpress() {
       });
     }
 
+    // Obtener datos desde Apps Script
     const resp = await fetch(APPS_SCRIPT + '?action=generarBluexpress');
     const data = await resp.json();
 
-    if (!data.ok) { status.textContent = '❌ Error del servidor'; status.style.color='#dc2626'; return; }
-    if (data.pedidos === 0) { status.textContent = '⚠️ No hay pedidos para despachar hoy'; status.style.color='#d97706'; return; }
-    if (data.pedidos > 50) {
-      status.textContent = `⚠️ Hay ${data.pedidos} pedidos — BlueExpress acepta máx 50. Se incluyen los primeros 50.`;
+    if (!data.ok) {
+      status.textContent = '❌ ' + (data.msg || 'Error del servidor');
+      status.style.color = '#dc2626';
+      return;
+    }
+    if (!data.datos || data.datos.length === 0) {
+      status.textContent = '⚠️ No hay pedidos para despachar';
       status.style.color = '#d97706';
-      data.datos = data.datos.slice(0, 50);
+      return;
     }
 
-    const headers = ['N°','Nombre*','Apellido*','Telefono*','Correo*','Tipo Entrega*',
-                     'Región*','Comuna*','Nombre Calle*','N° Domicilio *','Dpto / Oficina',
-                     'Referencia Ayuda','Descripción Contenido*','Valor Contenido*',
-                     'Garantía*','N° Boleta / Factura','Tamaño*'];
+    let filas = data.datos;
+    let aviso = '';
+    if (filas.length > 50) {
+      aviso = `⚠️ ${filas.length} pedidos — BlueExpress acepta máx 50. Se incluyen los primeros 50.`;
+      filas = filas.slice(0, 50);
+    }
 
-    const wsData = [headers, ...data.datos];
+    // Construir workbook replicando estructura exacta de la plantilla
     const wb = XLSX.utils.book_new();
+
+    // Filas de cabecera (igual que plantilla)
+    const wsData = [
+      // Fila 1: vacía (col A vacía, como la plantilla)
+      [null],
+      // Fila 2: instrucción
+      [null, null, 'Debes ingresas los datos del destinatario: MÁXIMO 50 ENVIOS CON DESTINO DOMICILIO'],
+      // Fila 3: versión
+      [null, null, 'Versión', '1.03'],
+      // Fila 4: sección labels
+      [null, null, 'Datos destinatario', null, null, null, 'Datos Entrega Envío: Sólo Entrega Domicilio para Carga Masiva', null, null, null, null, null, null, '¿Qué estás enviando?'],
+      // Fila 5: encabezados de columna
+      [null, 'N°', 'Nombre*', 'Apellido*', 'Telefono*', 'Correo*', 'Tipo Entrega*', 'Región*', 'Comuna*', 'Nombre Calle*', 'N° Domicilio *', 'Dpto / Oficina', 'Referencia Ayuda', 'Descripción Contenido*', 'Valor Contenido*', 'Garantía*', 'N° Boleta / Factura', 'Tamaño*'],
+      // Fila 6+: datos (columna A vacía, B=N°, C=Nombre, ...)
+      ...filas.map(f => [null, ...f])
+    ];
+
     const ws = XLSX.utils.aoa_to_sheet(wsData);
 
-    // Anchos de columna aproximados
+    // Anchos de columna similares a la plantilla
     ws['!cols'] = [
-      {wch:4},{wch:14},{wch:20},{wch:16},{wch:28},{wch:20},
-      {wch:30},{wch:18},{wch:22},{wch:12},{wch:12},
-      {wch:14},{wch:20},{wch:14},{wch:10},{wch:14},{wch:8}
+      {wch:3},   // A (vacía)
+      {wch:5},   // B N°
+      {wch:16},  // C Nombre
+      {wch:20},  // D Apellido
+      {wch:16},  // E Teléfono
+      {wch:30},  // F Correo
+      {wch:18},  // G Tipo Entrega
+      {wch:32},  // H Región
+      {wch:18},  // I Comuna
+      {wch:24},  // J Nombre Calle
+      {wch:12},  // K N° Dom
+      {wch:12},  // L Dpto
+      {wch:16},  // M Ref Ayuda
+      {wch:22},  // N Descripción
+      {wch:14},  // O Valor
+      {wch:10},  // P Garantía
+      {wch:14},  // Q Boleta
+      {wch:8}    // R Tamaño
     ];
 
     XLSX.utils.book_append_sheet(wb, ws, 'Carga Masiva');
-    const fecha = new Date().toISOString().slice(0,10);
+
+    const fecha = new Date().toISOString().slice(0, 10);
     XLSX.writeFile(wb, `bluexpress_${fecha}.xlsx`);
 
-    status.textContent = `✅ ${data.pedidos} pedidos — bluexpress_${fecha}.xlsx descargado`;
-    status.style.color = '#16a34a';
+    if (aviso) {
+      status.textContent = aviso;
+      status.style.color = '#d97706';
+    } else {
+      status.textContent = `✅ ${filas.length} pedidos — bluexpress_${fecha}.xlsx`;
+      status.style.color = '#16a34a';
+    }
   } catch(e) {
-    status.textContent = '❌ Error: ' + e.message;
+    status.textContent = '❌ ' + e.message;
     status.style.color = '#dc2626';
+    console.error('BlueExpress error:', e);
   } finally {
     btn.disabled = false;
     btn.textContent = '📋 Generar Excel BlueExpress';
-    setTimeout(() => status.textContent = '', 10000);
+    setTimeout(() => { status.textContent = ''; }, 12000);
   }
 }
-
 </script>
 </body>
 </html>
