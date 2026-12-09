@@ -315,6 +315,24 @@ const PRESETS=[
 let filtros={};
 ['resumen','mensual','rent','semanal','canales','productos','metricas'].forEach(k=>{filtros[k]={preset:'todo',desde:'',hasta:''};});
 
+// Normaliza cualquier formato de fecha de la hoja a AAAA-MM-DD
+function normFecha(cell) {
+  if (!cell) return '';
+  const pad = n => String(n).padStart(2,'0');
+  const cands = [cell.v, cell.f];
+  for (const raw of cands) {
+    if (raw === null || raw === undefined || raw === '') continue;
+    const s = String(raw).trim();
+    let m = s.match(/^Date\((\d+),(\d+),(\d+)/);            // Date(2024,2,26) — mes base 0
+    if (m) return m[1]+'-'+pad(+m[2]+1)+'-'+pad(m[3]);
+    m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);              // 2024-03-26
+    if (m) return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+    m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);   // 26/03/2024
+    if (m) return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);
+  }
+  return '';
+}
+
 async function gviz(sheet, query='') {
   const q = query ? '&tq='+encodeURIComponent(query) : '';
   const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheet)}${q}`;
@@ -331,7 +349,7 @@ async function cargarDatosClientes() {
   try {
     const json = await gviz('ventas', 'select C,H,I where (D="Pagado" or D="acreditado") and H is not null and H != ""');
     const pedidos = json.table.rows.map(r => ({
-      fecha: String(r.c[0]?.v||'').substring(0,7),
+      fecha: normFecha(r.c[0]).substring(0,7),
       email: String(r.c[1]?.v||'').toLowerCase().trim(),
       total: Number(r.c[2]?.v||0),
     })).filter(r => r.email && r.total > 0 && r.fecha.length === 7);
@@ -661,7 +679,7 @@ async function cargarVentas() {
   try {
     const json = await gviz('ventas', 'select C,E,F,G,I,L where D="Pagado" or D="acreditado"');
     vdata = json.table.rows.map(r => ({
-      fecha:  String(r.c[0]?.v||''),
+      fecha:  normFecha(r.c[0]),
       medio:  String(r.c[1]?.v||'otro').toLowerCase().trim(),
       region: String(r.c[2]?.v||'Sin región'),
       comuna: String(r.c[3]?.v||''),
@@ -1446,7 +1464,7 @@ async function renderMesActual(){
 }
 
 // ── ANÁLISIS IA ──
-const ANTHROPIC_KEY = 'TU_API_KEY_AQUI';
+const ANTHROPIC_KEY = 'PEGA_AQUI_TU_NUEVA_API_KEY';
 let planActual = []; // acciones en memoria
 
 // Cargar plan guardado desde Sheets al abrir pestaña IA
